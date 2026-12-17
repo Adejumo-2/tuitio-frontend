@@ -10,7 +10,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { serverTimeoutMs } from "@/lib/api";
 
 const backendBase = () =>
-  process.env.API_URL ?? process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8080";
+  process.env.API_URL?.trim() ||
+  process.env.NEXT_PUBLIC_API_URL?.trim() ||
+  "http://127.0.0.1:8080";
 
 export async function GET(
   req: NextRequest,
