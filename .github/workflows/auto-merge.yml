@@ -1,0 +1,89 @@
+name: Auto-merge
+
+on:
+  check_run:
+    types: [completed]
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: write
+  pull-requests: write
+  checks: read
+
+jobs:
+  automerge:
+    name: Merge when CI passes
+    runs-on: ubuntu-latest
+    # Only act on PRs, not direct-push check runs
+    if: github.event.check_run.check_suite.pull_requests[0] != null || github.event_name == 'pull_request'
+    steps:
+      - name: Determine PR number
+        id: pr
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            echo "number=${{ github.event.pull_request.number }}" >> "$GITHUB_OUTPUT"
+          else
+            PR_NUMBER=$(gh pr list \
+              --repo "${{ github.repository }}" \
+              --state open \
+              --head "${{ github.event.check_run.check_suite.head_branch }}" \
+              --json number \
+              --jq '.[0].number // empty')
+            echo "number=${PR_NUMBER}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Evaluate and merge
+        if: steps.pr.outputs.number != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR: ${{ steps.pr.outputs.number }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+
+          # Fetch PR state
+          PR_JSON=$(gh pr view "$PR" --repo "$REPO" \
+            --json number,state,mergeable,mergeStateStatus,isDraft,autoMergeRequest,labels,statusCheckRollup)
+
+          STATE=$(echo "$PR_JSON"       | jq -r '.state')
+          DRAFT=$(echo "$PR_JSON"       | jq -r '.isDraft')
+          MERGEABLE=$(echo "$PR_JSON"   | jq -r '.mergeable')
+          MERGE_STATE=$(echo "$PR_JSON" | jq -r '.mergeStateStatus')
+
+          echo "PR #$PR  state=$STATE  draft=$DRAFT  mergeable=$MERGEABLE  mergeState=$MERGE_STATE"
+
+          # Skip closed/draft PRs
+          [ "$STATE" = "OPEN" ]   || { echo "PR not open — skip"; exit 0; }
+          [ "$DRAFT" = "false" ]  || { echo "PR is draft — skip"; exit 0; }
+
+          # Require no conflicts
+          if [ "$MERGEABLE" = "CONFLICTING" ]; then
+            echo "Merge conflict detected — skipping auto-merge"
+            gh pr comment "$PR" --repo "$REPO" \
+              --body "🤖 **Auto-merge skipped**: this PR has merge conflicts. Please rebase or resolve conflicts and push again."
+            exit 0
+          fi
+
+          # Required check for this repo: "Lint and build"
+          REQUIRED_CHECK="Lint and build"
+          CHECK_CONCLUSION=$(echo "$PR_JSON" | \
+            jq -r --arg name "$REQUIRED_CHECK" \
+            '.statusCheckRollup[] | select(.name == $name) | .conclusion // .state // "pending"')
+
+          echo "Required check '$REQUIRED_CHECK' conclusion: ${CHECK_CONCLUSION:-<not found>}"
+
+          if [ "$CHECK_CONCLUSION" != "SUCCESS" ] && [ "$CHECK_CONCLUSION" != "success" ]; then
+            echo "Required check not yet successful — skipping"
+            exit 0
+          fi
+
+          # All good — merge
+          echo "All conditions met — merging PR #$PR"
+          gh pr merge "$PR" --repo "$REPO" \
+            --squash \
+            --admin \
+            --delete-branch \
+            --subject "$(gh pr view "$PR" --repo "$REPO" --json title --jq '.title') (#$PR)"
