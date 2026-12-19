@@ -1,6 +1,6 @@
 import { api } from "@/lib/api";
 import { StatCard } from "@/components/StatCard";
-import { GrantRow } from "@/components/GrantRow";
+import { GrantsList } from "@/components/GrantsList";
 import { LiveActivityFeed } from "@/components/LiveActivityFeed";
 import { SettlementQueue } from "@/components/SettlementQueue";
 
@@ -42,15 +42,7 @@ export default async function Dashboard() {
 
       <section className="space-y-3">
         <h2 className="text-lg font-medium">Grants</h2>
-        {grants.length === 0 ? (
-          <p className="text-sm text-neutral-400">No grants indexed yet.</p>
-        ) : (
-          <div className="space-y-3">
-            {grants.map((g) => (
-              <GrantRow key={g.grant_id} grant={g} />
-            ))}
-          </div>
-        )}
+        <GrantsList initialGrants={grants} />
       </section>
 
       <section className="space-y-3">

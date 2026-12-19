@@ -11,6 +11,7 @@ import { shortAddress } from "@/lib/format";
 import { useDebouncedValue } from "@/lib/useDebouncedValue";
 import { filterInstitutions } from "@/lib/search";
 import { SearchInput } from "./SearchInput";
+import { CopyButton } from "./CopyButton";
 
 const STATUS_STYLE: Record<string, string> = {
   verified: "bg-emerald-500/15 text-emerald-300",
@@ -58,11 +59,17 @@ export function InstitutionsList({ institutions }: { institutions: Institution[]
               <dl className="mt-3 grid grid-cols-1 gap-2 text-xs text-neutral-400 sm:grid-cols-3">
                 <div>
                   <dt>Address</dt>
-                  <dd className="font-mono text-neutral-200">{shortAddress(i.address, 8)}</dd>
+                  <dd className="inline-flex items-center gap-1 font-mono text-neutral-200">
+                    {shortAddress(i.address, 8)}
+                    <CopyButton value={i.address} label="Copy institution address" />
+                  </dd>
                 </div>
                 <div>
                   <dt>Payout</dt>
-                  <dd className="font-mono text-neutral-200">{shortAddress(i.payout, 8)}</dd>
+                  <dd className="inline-flex items-center gap-1 font-mono text-neutral-200">
+                    {shortAddress(i.payout, 8)}
+                    <CopyButton value={i.payout} label="Copy payout address" />
+                  </dd>
                 </div>
                 <div>
                   <dt>Country</dt>
