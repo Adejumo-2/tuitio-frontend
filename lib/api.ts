@@ -4,6 +4,7 @@
 
 import { retry, type BackoffOptions } from "./backoff";
 import type { GrantMessage, SignedMessage } from "./messages";
+import { enqueuePendingAction } from "./offlineQueue";
 
 export interface Institution {
   address: string;
@@ -199,11 +200,28 @@ async function get<T>(path: string): Promise<T> {
     return fetchOnce<T>(path);
   }
   const { retries, ...backoff } = clientBackoff();
-  return retry(() => fetchOnce<T>(path), {
-    retries,
-    ...backoff,
-    shouldRetry: isTransient,
-  });
+  try {
+    return await retry(() => fetchOnce<T>(path), {
+      retries,
+      ...backoff,
+      shouldRetry: isTransient,
+    });
+  } catch (error) {
+    // A browser request that still fails after retries is usually a
+    // connectivity drop. Remember the read so it can be replayed when the
+    // connection returns, rather than silently losing the user's intent. A
+    // 5xx from a reachable (just cold) backend is not queued this way; the
+    // normal retry/refresh paths recover it.
+    const offline =
+      typeof navigator !== "undefined" && navigator.onLine === false;
+    if (
+      typeof window !== "undefined" &&
+      (offline || error instanceof TypeError)
+    ) {
+      enqueuePendingAction(path);
+    }
+    throw error;
+  }
 }
 
 /**
