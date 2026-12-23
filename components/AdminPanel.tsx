@@ -18,6 +18,7 @@ import { api, type Grant, type Term } from "@/lib/api";
 import { env } from "@/lib/env";
 import { formatTimestamp, shortAddress } from "@/lib/format";
 import { fallbackTokenMetadata, formatTokenAmount } from "@/lib/token";
+import { validateAdminAction } from "@/lib/validation";
 import { CopyButton } from "./CopyButton";
 import { TokenAmount } from "./TokenAmount";
 import { useOnlineStatus } from "@/lib/useOnlineStatus";
@@ -88,6 +89,12 @@ export function AdminPanel() {
 
   async function resolve(grantId: number, termIndex: number, release: boolean) {
     if (!address) return;
+    const check = validateAdminAction({ grantId, termIndex, release });
+    if (!check.valid) {
+      setActionError(Object.values(check.errors)[0] ?? "Invalid dispute action.");
+      setConfirming(null);
+      return;
+    }
     const key = `${grantId}:${termIndex}:${release}`;
     setPending(key);
     setActionError(null);
@@ -98,9 +105,9 @@ export function AdminPanel() {
         freighterSigner(env.networkPassphrase, address),
       );
       const tx = await client.resolve_dispute({
-        grant_id: grantId,
-        term_index: termIndex,
-        release,
+        grant_id: check.grantId,
+        term_index: check.termIndex,
+        release: check.release,
       });
       const sent = await tx.signAndSend();
       const hash = sent.sendTransactionResponse?.hash;

@@ -87,11 +87,13 @@ SAC on testnet).
 pnpm test
 ```
 
-Vitest covers the pure `lib/` helpers, the `SweepDueButton` multi-batch flow
-(with a mocked escrow client), the `/api/[...path]` proxy route, the PWA
-manifest, and markup snapshots for the dashboard, grant detail and portfolio
-pages. Update the page snapshots with `pnpm test -- -u` after intended UI
-changes.
+Vitest covers the pure `lib/` helpers, form validation edge cases (grant
+creation, institution registration and admin dispute actions), the CSP header
+builder, XSS escaping and source-audit checks, the `SweepDueButton` multi-batch
+flow (with a mocked escrow client), the `/api/[...path]` proxy route, the PWA
+manifest, and markup snapshots for every page-level component in default,
+loading, error and empty states. Update the page snapshots with
+`pnpm test -- -u` after intended UI changes.
 
 The app ships a web manifest and icon set, so it can be installed as a
 standalone app from a Chromium-based browser.
