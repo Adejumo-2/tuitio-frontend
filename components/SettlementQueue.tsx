@@ -1,10 +1,10 @@
-import Link from "next/link";
 import type { DueTerm } from "@/lib/api";
 import { formatTimestamp, shortAddress } from "@/lib/format";
 import { getTokenMetadata } from "@/lib/token";
 import { SweepDueButton } from "./SweepDueButton";
 import { EmptyState } from "./EmptyState";
 import { CopyButton } from "./CopyButton";
+import { GrantLink } from "./GrantLink";
 import { TokenAmount } from "./TokenAmount";
 
 // The settlement queue: every grant whose current term is releasable right now.
@@ -52,12 +52,12 @@ export async function SettlementQueue({ due }: { due: DueTerm[] }) {
               className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-emerald-500/20 bg-emerald-500/5 px-4 py-3"
             >
               <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm">
-                <Link
-                  href={`/grants/${d.grant_id}`}
+                <GrantLink
+                  grantId={d.grant_id}
                   className="font-medium text-neutral-100 underline-offset-2 hover:underline"
                 >
                   Grant #{d.grant_id}
-                </Link>
+                </GrantLink>
                 <span className="text-neutral-400">term {d.term_index + 1}</span>
                 <span className="text-neutral-500">·</span>
                 <span className="inline-flex items-center gap-1 text-neutral-400">

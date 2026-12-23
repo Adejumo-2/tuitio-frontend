@@ -12,9 +12,11 @@ import { api, type Institution } from "@/lib/api";
 import { env } from "@/lib/env";
 import { tokenInputStep, toSmallestUnit } from "@/lib/token";
 import { TokenAmount } from "./TokenAmount";
+import { useOnlineStatus } from "@/lib/useOnlineStatus";
 
 export function CreateGrantForm() {
   const { address, connecting } = useWallet();
+  const online = useOnlineStatus();
   const token = useTokenMetadata(env.tokenContract);
   const [institutions, setInstitutions] = useState<Institution[]>([]);
   const [institution, setInstitution] = useState("");
@@ -157,11 +159,16 @@ export function CreateGrantForm() {
       </div>
       <button
         type="submit"
-        disabled={pending || connecting || institutions.length === 0}
+        disabled={pending || connecting || institutions.length === 0 || !online}
         className="rounded-md bg-emerald-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-emerald-500 disabled:opacity-50"
       >
         {pending ? "Confirm in Freighter…" : "Fund grant"}
       </button>
+      {!online && (
+        <p className="text-xs text-amber-300">
+          You are offline — funding is disabled until connectivity returns.
+        </p>
+      )}
       {txHash && (
         <TxResult
           hash={txHash}
