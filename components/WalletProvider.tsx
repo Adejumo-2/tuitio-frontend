@@ -74,6 +74,25 @@ export function useWallet() {
   return useContext(WalletContext);
 }
 
+// Signs plain text (SEP-53) and returns the signature as base64. Older Freighter
+// releases answer with raw bytes, newer ones with a base64 string.
+export async function signTextWithFreighter(
+  text: string,
+  networkPassphrase: string,
+  address: string,
+): Promise<string> {
+  const result = await freighterApi.signMessage(text, { networkPassphrase, address });
+  if (result.error || !result.signedMessage) {
+    throw new Error("Freighter declined to sign the message");
+  }
+  if (result.signerAddress !== address) {
+    throw new Error("Freighter signed with a different account. Reconnect your wallet.");
+  }
+  return typeof result.signedMessage === "string"
+    ? result.signedMessage
+    : btoa(String.fromCharCode(...new Uint8Array(result.signedMessage)));
+}
+
 // The raw Freighter signer, shaped for the stellar-sdk contract Client.
 export function freighterSigner(networkPassphrase: string, address: string | null) {
   return async (xdr: string) => {

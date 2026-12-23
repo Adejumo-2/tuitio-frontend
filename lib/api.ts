@@ -1,7 +1,9 @@
 // Typed client for the tuitio-backend REST API. Used by server components;
-// the backend URL is public because every endpoint is read-only.
+// the backend URL is public because every endpoint is read-only, except for
+// grant messages, which carry a wallet signature.
 
 import { retry, type BackoffOptions } from "./backoff";
+import type { GrantMessage, SignedMessage } from "./messages";
 
 export interface Institution {
   address: string;
@@ -204,6 +206,19 @@ async function get<T>(path: string): Promise<T> {
   });
 }
 
+/**
+ * Sends a JSON body once. Unlike `get` this never retries: a write that timed
+ * out may still have been stored, and repeating it could post it twice.
+ */
+async function post(path: string, body: unknown): Promise<void> {
+  const res = await fetch(`${baseUrl()}${path}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) throw new ApiError(res.status, path);
+}
+
 function isPage<T>(body: unknown): body is Page<T> {
   return (
     typeof body === "object" &&
@@ -242,6 +257,10 @@ export const api = {
   },
   grant: (id: number) => get<Grant>(`/api/grants/${id}`),
   terms: (id: number) => get<Term[]>(`/api/grants/${id}/terms`),
+  // Off-chain messages between the grant's sponsor and institution.
+  messages: (id: number) => getList<GrantMessage>(`/api/grants/${id}/messages`),
+  sendMessage: (message: SignedMessage) =>
+    post(`/api/grants/${message.grant_id}/messages`, message),
   activity: (limit = 20) => getList<Activity>(`/api/activity?limit=${limit}`),
   // The settlement queue. `asOf` (unix seconds) previews what will be due at a
   // future time; omitted, the backend evaluates against now.

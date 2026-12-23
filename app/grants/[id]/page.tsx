@@ -4,6 +4,7 @@ import { formatTimestamp, GRANT_STATUS_LABEL, shortAddress } from "@/lib/format"
 import { getTokenMetadata } from "@/lib/token";
 import { TermsTimeline } from "@/components/TermsTimeline";
 import { GrantActions } from "@/components/GrantActions";
+import { GrantMessages } from "@/components/GrantMessages";
 import { CopyButton } from "@/components/CopyButton";
 import { TokenAmount, TokenLogo } from "@/components/TokenAmount";
 
@@ -104,12 +105,20 @@ export default async function GrantDetail({
 
       <section className="space-y-3">
         <h2 className="text-lg font-medium">Terms</h2>
-        <TermsTimeline terms={terms} />
+        <TermsTimeline
+          terms={terms}
+          currentTerm={grant.status === "active" ? grant.next_term : undefined}
+        />
       </section>
 
       <section className="space-y-3">
         <h2 className="text-lg font-medium">Actions</h2>
         <GrantActions grant={grant} terms={terms} />
+      </section>
+
+      <section className="space-y-3">
+        <h2 className="text-lg font-medium">Messages</h2>
+        <GrantMessages grant={grant} />
       </section>
     </div>
   );

@@ -407,3 +407,35 @@ describe("path and query construction", () => {
     expect(requestedPath(spy)).toBe("http://backend.test/api/grants/due?as_of=42");
   });
 });
+
+describe("grant messages", () => {
+  const message = {
+    grant_id: 7,
+    sender: "GSPONSOR",
+    term_index: null,
+    body: "Hi",
+    sent_at: 100,
+    signature: "c2ln",
+  };
+
+  it("unwraps the thread for one grant", async () => {
+    const spy = mockFetch({ items: [{ id: 1 }] });
+    await expect(api.messages(7)).resolves.toEqual([{ id: 1 }]);
+    expect(requestedPath(spy)).toBe("http://backend.test/api/grants/7/messages");
+  });
+
+  it("posts the signed message as JSON", async () => {
+    const spy = mockFetch({}, { status: 201 });
+    await api.sendMessage(message);
+    expect(requestedPath(spy)).toBe("http://backend.test/api/grants/7/messages");
+    expect(spy.mock.calls[0][1].method).toBe("POST");
+    expect(JSON.parse(spy.mock.calls[0][1].body)).toEqual(message);
+  });
+
+  it("never retries a failed send, which could post it twice", async () => {
+    vi.stubGlobal("window", {});
+    const spy = mockFetch({}, { ok: false, status: 502 });
+    await expect(api.sendMessage(message)).rejects.toMatchObject({ status: 502 });
+    expect(spy).toHaveBeenCalledOnce();
+  });
+});

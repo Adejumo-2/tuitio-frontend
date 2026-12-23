@@ -5,8 +5,9 @@
 // disputes or cancels, release is permissionless once the window closes, and
 // dispute resolution is admin-only.
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useWallet, freighterSigner } from "./WalletProvider";
 import { TxResult } from "./TxResult";
 import { DisputeWindow } from "./DisputeWindow";
@@ -16,11 +17,29 @@ import { api, type Grant, type Term } from "@/lib/api";
 
 type Pending = string | null;
 
+/// A sent transaction and the term state it was sent against. Kept apart from
+/// the props, which move on as soon as the page refreshes.
+interface Submitted {
+  hash: string;
+  termIndex: number;
+  statusBefore: string;
+}
+
 export function GrantActions({ grant, terms }: { grant: Grant; terms: Term[] }) {
   const { address } = useWallet();
   const [pending, setPending] = useState<Pending>(null);
   const [error, setError] = useState<string | null>(null);
-  const [txHash, setTxHash] = useState<string | null>(null);
+  const [submitted, setSubmitted] = useState<Submitted | null>(null);
+  const router = useRouter();
+
+  const confirm = useCallback(async () => {
+    if (!submitted) return false;
+    const after = (await api.terms(grant.grant_id))[submitted.termIndex];
+    return Boolean(after && after.status !== submitted.statusBefore);
+  }, [grant.grant_id, submitted]);
+  // Re-render the page from the read model, so the timeline moves to the new
+  // status instead of waiting for a manual reload.
+  const refresh = useCallback(() => router.refresh(), [router]);
 
   if (grant.status !== "active") {
     return (
@@ -41,13 +60,19 @@ export function GrantActions({ grant, terms }: { grant: Grant; terms: Term[] }) 
     if (!address) return;
     setPending(name);
     setError(null);
-    setTxHash(null);
+    setSubmitted(null);
     try {
       const client = await escrowClient(address, freighterSigner(env.networkPassphrase, address));
       const tx = await (client as unknown as Record<string, (a: Record<string, unknown>) => Promise<{ signAndSend: () => Promise<{ sendTransactionResponse?: { hash?: string } }> }>>)[method](args);
       const sent = await tx.signAndSend();
       const hash = sent.sendTransactionResponse?.hash;
-      if (hash) setTxHash(hash);
+      if (hash) {
+        setSubmitted({
+          hash,
+          termIndex: currentTerm.term_index,
+          statusBefore: currentTerm.status,
+        });
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : "Transaction failed");
     } finally {
@@ -131,16 +156,8 @@ export function GrantActions({ grant, terms }: { grant: Grant; terms: Term[] }) 
           page.
         </p>
       )}
-      {txHash && (
-        <TxResult
-          hash={txHash}
-          confirm={async () => {
-            const fresh = await api.terms(grant.grant_id);
-            const before = terms[currentTerm.term_index];
-            const after = fresh[currentTerm.term_index];
-            return Boolean(after && before && after.status !== before.status);
-          }}
-        />
+      {submitted && (
+        <TxResult hash={submitted.hash} confirm={confirm} onIndexed={refresh} />
       )}
       {error && <p className="text-xs text-red-400">{error}</p>}
     </div>

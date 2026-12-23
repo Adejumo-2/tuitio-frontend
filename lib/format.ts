@@ -38,6 +38,16 @@ export const TERM_STATUS_STYLE: Record<string, string> = {
   refunded: "bg-sky-500/15 text-sky-300",
 };
 
+/// Solid fill and glyph for a term's marker on the milestone timeline. The glyph
+/// means the status never depends on color alone.
+export const TERM_STATUS_MARKER: Record<string, { style: string; glyph: string }> = {
+  pending: { style: "border-neutral-600 bg-neutral-900 text-neutral-400", glyph: "○" },
+  attested: { style: "border-amber-400 bg-amber-950 text-amber-300", glyph: "◷" },
+  disputed: { style: "border-red-400 bg-red-950 text-red-300", glyph: "!" },
+  released: { style: "border-emerald-400 bg-emerald-950 text-emerald-300", glyph: "✓" },
+  refunded: { style: "border-sky-400 bg-sky-950 text-sky-300", glyph: "↩" },
+};
+
 /// Renders the time left until a unix timestamp as a coarse countdown.
 /// Returns null once the moment has passed, so callers can switch UI.
 export function countdownTo(unixSeconds: number, nowMs: number): string | null {

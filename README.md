@@ -19,10 +19,12 @@ through the Soroban contracts via a Freighter wallet.
 - **Dashboard** — protocol stats, grants with escrowed amounts (filterable by
   sponsor, institution and status, searchable, and sortable by newest, most
   funded or most overdue), live activity feed from the indexer.
-- **Grant detail** — per-term timeline (pending → attested → released /
-  disputed → refunded) with role-gated actions: the institution attests, the
-  sponsor disputes or cancels, and release is permissionless once the dispute
-  window closes.
+- **Grant detail** — color-coded milestone timeline (pending → attested →
+  released / disputed → refunded) that animates when a term changes state, with
+  role-gated actions: the institution attests, the sponsor disputes or cancels,
+  and release is permissionless once the dispute window closes. The sponsor and
+  institution can also message each other about the grant or one of its terms;
+  see [Grant messages](#grant-messages).
 - **My grants** — a sponsor's own portfolio: total committed, what is still
   in escrow, open claims, and a live countdown on every attested term, since
   objecting before that expires is the sponsor's only check on a false
@@ -74,6 +76,25 @@ devstack first (`go run ./cmd/devstack` in tuitio-backend), then this app with
 Wallet actions need the [Freighter](https://freighter.app) extension on
 Stellar testnet. The wallet must hold the tuition token (wrapped XLM via the
 SAC on testnet).
+
+## Grant messages
+
+Messages are stored off-chain by the backend. The UI expects these endpoints
+and shows "Messaging is not available on this backend yet" when they answer
+404, 405 or 501:
+
+| Request | Answer |
+|---|---|
+| `GET /api/grants/{id}/messages` | `{ "items": [...] }`, holding the most recent messages, each with `id`, `grant_id`, `sender`, `term_index` (or `null`), `body` and `sent_at` (unix seconds) |
+| `POST /api/grants/{id}/messages` | any 2xx; the body has the same fields without `id`, plus `signature` |
+
+`signature` is a base64 [SEP-53](https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0053.md)
+signature by `sender` over the text built by `messageSigningText` in
+[`lib/messages.ts`](lib/messages.ts). Hiding the thread from other wallets is
+only a UI convenience, so the backend must verify the signature, check that
+`sender` is the grant's sponsor or institution, reject stale or repeated
+`sent_at` values, and enforce the 2,000-character limit. Messages are not
+encrypted, and `GET` carries no proof of identity.
 
 ## Tests
 
