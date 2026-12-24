@@ -14,6 +14,7 @@ import { EmptyState } from "./EmptyState";
 import { TxResult } from "./TxResult";
 import { useTokenMetadataMap } from "./useTokenMetadata";
 import { escrowClient } from "@/lib/contracts";
+import { walletErrorMessage } from "@/lib/walletErrors";
 import { api, type Grant, type Term } from "@/lib/api";
 import { env } from "@/lib/env";
 import { formatTimestamp, shortAddress } from "@/lib/format";
@@ -113,9 +114,7 @@ export function AdminPanel() {
       const hash = sent.sendTransactionResponse?.hash;
       if (hash) setTxHash(hash);
     } catch (e) {
-      setActionError(
-        e instanceof Error ? e.message : "Transaction failed or was declined.",
-      );
+      setActionError(walletErrorMessage(e, "Transaction failed or was declined."));
     } finally {
       setPending(null);
       setConfirming(null);

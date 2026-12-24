@@ -8,6 +8,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useWallet, freighterSigner } from "./WalletProvider";
+import { walletErrorMessage } from "@/lib/walletErrors";
 import { TxResult } from "./TxResult";
 import { DisputeWindow } from "./DisputeWindow";
 import { escrowClient } from "@/lib/contracts";
@@ -51,7 +52,7 @@ export function GrantActions({ grant, terms }: { grant: Grant; terms: Term[] }) 
       const hash = sent.sendTransactionResponse?.hash;
       if (hash) setTxHash(hash);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Transaction failed");
+      setError(walletErrorMessage(e, "Transaction failed"));
     } finally {
       setPending(null);
     }
