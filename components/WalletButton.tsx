@@ -1,12 +1,17 @@
 "use client";
 
 import { useWallet } from "./WalletProvider";
+import { FreighterEmptyState } from "./FreighterEmptyState";
 import { shortAddress } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { CopyButton } from "./CopyButton";
 
 export function WalletButton() {
-  const { address, connecting, error, connect } = useWallet();
+  const { address, isFreighterInstalled, connecting, error, connect } = useWallet();
+
+  if (!isFreighterInstalled) {
+    return <FreighterEmptyState />;
+  }
 
   if (address) {
     return (

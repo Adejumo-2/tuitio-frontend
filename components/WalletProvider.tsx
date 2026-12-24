@@ -28,6 +28,8 @@ interface WalletState {
   /// Whether Freighter is on a network other than the one this app expects,
   /// or null when disconnected or Freighter has not answered.
   wrongNetwork: boolean | null;
+  /// Whether the Freighter extension is detected in this browser.
+  isFreighterInstalled: boolean;
 }
 
 const WalletContext = createContext<WalletState>({
@@ -38,6 +40,7 @@ const WalletContext = createContext<WalletState>({
   disconnect: () => {},
   network: null,
   wrongNetwork: null,
+  isFreighterInstalled: false,
 });
 
 export function WalletProvider({ children }: { children: ReactNode }) {
@@ -46,6 +49,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   const [error, setError] = useState<string | null>(null);
   const [network, setNetwork] = useState<string | null>(null);
   const [wrongNetwork, setWrongNetwork] = useState<boolean | null>(null);
+  const [isFreighterInstalled, setIsFreighterInstalled] = useState(false);
 
   // Read the network passphrase Freighter reports and derive both the raw
   // passphrase and whether it differs from the one this app expects.
@@ -76,6 +80,8 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       try {
         const freighterApi = await loadFreighter();
         const connected = await freighterApi.isConnected();
+        // The call resolving at all means the extension is present.
+        setIsFreighterInstalled(true);
         if (connected.isConnected) {
           const { address } = await freighterApi.getAddress();
           if (address) {
@@ -85,6 +91,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         }
       } catch {
         // Freighter not installed; the connect button surfaces it.
+        setIsFreighterInstalled(false);
       }
     })();
   }, [refreshNetwork]);
@@ -109,6 +116,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     setError(null);
     try {
       const freighterApi = await loadFreighter();
+      setIsFreighterInstalled(true);
       const { address } = await freighterApi.requestAccess();
       if (!address) throw new Error("no address returned");
       setAddress(address);
@@ -137,6 +145,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         disconnect,
         network: address ? network : null,
         wrongNetwork: address ? wrongNetwork : null,
+        isFreighterInstalled,
       }}
     >
       {children}

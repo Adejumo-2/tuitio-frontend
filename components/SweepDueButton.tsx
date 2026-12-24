@@ -3,9 +3,9 @@
 // Permissionless dashboard action that settles every due term across active
 // grants using `TuitioEscrow.sweep(grant_ids)`, chunked into batches of 20.
 // Any connected Freighter wallet may submit — not only sponsors or institutions.
+import { FreighterEmptyState } from "./FreighterEmptyState";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
 import { useWallet, freighterSigner } from "./WalletProvider";
 import { TxResult } from "./TxResult";
 import { TxStatusLive } from "./TxStatusLive";
@@ -34,8 +34,7 @@ export function SweepDueButton({
 }: {
   initialDueGrantIds?: number[];
 }) {
-  const router = useRouter();
-  const { address, connect, connecting } = useWallet();
+  const { address, isFreighterInstalled, connect, connecting } = useWallet();
   const online = useOnlineStatus();
   const [dueIds, setDueIds] = useState<number[]>(initialDueGrantIds);
   const [progress, setProgress] = useState<string | null>(null);
@@ -104,6 +103,10 @@ export function SweepDueButton({
         setSummary({ ...tallied, submittedIds });
       }
     }
+  }
+
+  if (isFreighterInstalled === false) {
+    return <FreighterEmptyState />;
   }
 
   const busy = progress !== null;
@@ -175,7 +178,6 @@ export function SweepDueButton({
                 idx === summary.txHashes.length - 1
                   ? () => {
                       void refreshDue();
-                      router.refresh();
                     }
                   : undefined
               }

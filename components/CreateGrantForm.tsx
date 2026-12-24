@@ -2,6 +2,8 @@
 
 // Sponsor flow: fund a grant for one term of tuition. The full commitment
 // (per-term amount x terms) transfers into escrow on submission.
+import { FreighterEmptyState } from "./FreighterEmptyState";
+import { ConfirmModal } from "./ConfirmModal";
 
 import { useEffect, useRef, useState } from "react";
 import { useWallet, freighterSigner } from "./WalletProvider";
@@ -13,7 +15,7 @@ import { walletErrorMessage } from "@/lib/walletErrors";
 import { api, type Institution } from "@/lib/api";
 import { env } from "@/lib/env";
 import { createTxGate } from "@/lib/txGuard";
-import { tokenInputStep, toSmallestUnit } from "@/lib/token";
+import { formatTokenAmount, tokenInputStep, toSmallestUnit } from "@/lib/token";
 import { t, tRich } from "@/lib/i18n";
 import { validateGrantForm } from "@/lib/validation";
 import { TokenAmount } from "./TokenAmount";
@@ -79,25 +81,36 @@ export function CreateGrantForm() {
     setAmountError(null);
     setTermsError(null);
     try {
-      const client = await escrowClient(
-        address,
-        freighterSigner(env.networkPassphrase, address),
-      );
-      const tx = await client.create_grant({
-        sponsor: address,
-        beneficiary: beneficiary.trim(),
-        institution: institution.trim(),
-        token_id: env.tokenContract,
-        term_amount: check.termAmountSmallest,
-        terms_total: check.termsTotal,
+      await ConfirmModal({
+        title: "Fund grant",
+        text: `Fund a grant for ${beneficiary} with ${termsTotal} term(s) at ${termAmount} ${token.symbol} per term? Total commitment: ${formatTokenAmount(totalSmallest, token)}. This will transfer the full amount into escrow on submission.`,
+        onConfirm: async () => {
+          const client = await escrowClient(
+            address,
+            freighterSigner(env.networkPassphrase, address),
+          );
+          const tx = await client.create_grant({
+            sponsor: address,
+            beneficiary: beneficiary.trim(),
+            institution: institution.trim(),
+            token_id: env.tokenContract,
+            term_amount: check.termAmountSmallest,
+            terms_total: check.termsTotal,
+          });
+          const sent = await tx.signAndSend();
+          const hash = sent.sendTransactionResponse?.hash;
+          if (hash) {
+            setTxHash(hash);
+          } else {
+            setSuccess("Grant submitted.");
+          }
+        },
+        onCancel: () => {
+          // User cancelled
+        },
+        disabled: pending || connecting || institutions.length === 0,
       });
-      const sent = await tx.signAndSend();
-      const hash = sent.sendTransactionResponse?.hash;
-      if (hash) {
-        setTxHash(hash);
-      } else {
-        setSuccess(t("createGrant.submitted"));
-      }
+      setPending(false);
     } catch (e) {
       setError(
         walletErrorMessage(e, t("createGrant.failed")),
@@ -109,11 +122,7 @@ export function CreateGrantForm() {
   }
 
   if (!address) {
-    return (
-      <p className="text-sm text-neutral-400">
-        {t("createGrant.connect", { name: token.name, symbol: token.symbol })}
-      </p>
-    );
+    return <FreighterEmptyState />;
   }
 
   const input =
