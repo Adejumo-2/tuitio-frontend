@@ -27,6 +27,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { href: "/portfolio", label: "My grants", roles: ["sponsor"] },
   { href: "/institution", label: "Institution", roles: ["institution"] },
   { href: "/admin", label: "Disputes", roles: ["admin"] },
+  { href: "/help", label: "Help" },
 ];
 
 /// The links to show for a set of roles.

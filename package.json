@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "vitest run"
+    "test": "vitest run",
+    "verify:cache": "node scripts/verify-cache-headers.mjs"
   },
   "dependencies": {
     "@stellar/freighter-api": "^6.0.1",

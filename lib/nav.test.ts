@@ -40,6 +40,7 @@ describe("visibleNavItems", () => {
       "Analytics",
       "Institutions",
       "Fund a grant",
+      "Help",
     ]);
   });
 
@@ -50,6 +51,7 @@ describe("visibleNavItems", () => {
       "Institutions",
       "Fund a grant",
       "My grants",
+      "Help",
     ]);
   });
 
@@ -73,6 +75,7 @@ describe("visibleNavItems", () => {
       "My grants",
       "Institution",
       "Disputes",
+      "Help",
     ]);
   });
 
