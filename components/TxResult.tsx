@@ -18,6 +18,7 @@ import {
   txPollDelay,
   TX_CONFIRM_DEADLINE_MS,
 } from "@/lib/txStatus";
+import { t } from "@/lib/i18n";
 
 /** Small inline spinner shown while a transaction is still pending. */
 function Spinner() {
@@ -109,7 +110,7 @@ export function TxResult({
           rel="noreferrer"
           className="font-mono text-sky-400 underline decoration-dotted hover:text-sky-300"
         >
-          {hash.slice(0, 16)}… view on explorer
+          {t("tx.viewOnExplorer", { hash: hash.slice(0, 16) })}
         </a>
         <CopyButton value={hash} label="Copy transaction hash" />
       </div>

@@ -15,6 +15,7 @@ import { DisputeWindow } from "./DisputeWindow";
 import { escrowClient } from "@/lib/contracts";
 import { env } from "@/lib/env";
 import { api, type Grant, type Term } from "@/lib/api";
+import { t, tRich } from "@/lib/i18n";
 import { createTxGate } from "@/lib/txGuard";
 import { useOnlineStatus } from "@/lib/useOnlineStatus";
 
@@ -31,7 +32,9 @@ export function GrantActions({ grant, terms }: { grant: Grant; terms: Term[] }) 
   if (grant.status !== "active") {
     return (
       <p className="text-sm text-neutral-400">
-        This grant is {grant.status}; no further actions are possible.
+        {grant.status === "completed" || grant.status === "cancelled"
+          ? t(`grantActions.closed.${grant.status}`)
+          : t("grantActions.closed.other", { status: grant.status })}
       </p>
     );
   }
@@ -56,7 +59,7 @@ export function GrantActions({ grant, terms }: { grant: Grant; terms: Term[] }) 
       const hash = sent.sendTransactionResponse?.hash;
       if (hash) setTxHash(hash);
     } catch (e) {
-      setError(walletErrorMessage(e, "Transaction failed"));
+      setError(walletErrorMessage(e, t("tx.failed")));
     } finally {
       gate.current.release();
       setPending(null);
@@ -87,32 +90,32 @@ export function GrantActions({ grant, terms }: { grant: Grant; terms: Term[] }) 
       <div className="flex flex-wrap gap-2">
         {canAttest && (
           <button
-            className={`${button} bg-emerald-600 text-white hover:bg-emerald-500`}
+            className={`${button} bg-emerald-700 text-white hover:bg-emerald-800`}
             disabled={pending !== null || !online}
             aria-busy={pending === "attest"}
             onClick={() => invoke("attest", "attest_term", { grant_id: grant.grant_id, term_index: currentTerm.term_index })}
           >
-            {pending === "attest" ? "Signing…" : `Attest term ${currentTerm.term_index}`}
+            {pending === "attest" ? t("tx.signing") : t("grantActions.attest", { term: currentTerm.term_index })}
           </button>
         )}
         {canDispute && (
           <button
-            className={`${button} bg-red-600 text-white hover:bg-red-500`}
+            className={`${button} bg-red-700 text-white hover:bg-red-800`}
             disabled={pending !== null || !online}
             aria-busy={pending === "dispute"}
             onClick={() => invoke("dispute", "dispute_term", { grant_id: grant.grant_id, term_index: currentTerm.term_index })}
           >
-            {pending === "dispute" ? "Signing…" : "Dispute this term"}
+            {pending === "dispute" ? t("tx.signing") : t("grantActions.dispute")}
           </button>
         )}
         {canRelease && (
           <button
-            className={`${button} bg-sky-600 text-white hover:bg-sky-500`}
+            className={`${button} bg-sky-700 text-white hover:bg-sky-800`}
             disabled={pending !== null || !online}
             aria-busy={pending === "release"}
             onClick={() => invoke("release", "release_term", { grant_id: grant.grant_id, term_index: currentTerm.term_index })}
           >
-            {pending === "release" ? "Sending…" : `Release term ${currentTerm.term_index}`}
+            {pending === "release" ? t("tx.sending") : t("grantActions.release", { term: currentTerm.term_index })}
           </button>
         )}
         {canCancel && (
@@ -122,7 +125,7 @@ export function GrantActions({ grant, terms }: { grant: Grant; terms: Term[] }) 
             aria-busy={pending === "cancel"}
             onClick={() => invoke("cancel", "cancel_grant", { grant_id: grant.grant_id })}
           >
-            {pending === "cancel" ? "Signing…" : "Cancel and refund"}
+            {pending === "cancel" ? t("tx.signing") : t("grantActions.cancel")}
           </button>
         )}
 
@@ -130,7 +133,7 @@ export function GrantActions({ grant, terms }: { grant: Grant; terms: Term[] }) 
 
       {!address && (
         <p className="text-xs text-neutral-500">
-          Connect the sponsor or institution wallet to act on this grant.
+          {t("grantActions.connect")}
         </p>
       )}
       {!online && (
@@ -140,12 +143,13 @@ export function GrantActions({ grant, terms }: { grant: Grant; terms: Term[] }) 
       )}
       {currentTerm.status === "disputed" && (
         <p className="text-xs text-neutral-500">
-          This term is disputed and its funds are frozen until the escrow admin
-          decides. If that is you, resolve it on the{" "}
-          <Link href="/admin" className="text-sky-400 underline decoration-dotted">
-            dispute resolution
-          </Link>{" "}
-          page.
+          {tRich("grantActions.disputed", {
+            link: (
+              <Link href="/admin" className="text-sky-400 underline decoration-dotted">
+                {t("grantActions.disputeLink")}
+              </Link>
+            ),
+          })}
         </p>
       )}
       {txHash && (

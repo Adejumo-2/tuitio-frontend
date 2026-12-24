@@ -22,6 +22,7 @@ import { env } from "@/lib/env";
 import { createTxGate } from "@/lib/txGuard";
 import { formatTimestamp, shortAddress } from "@/lib/format";
 import { fallbackTokenMetadata, formatTokenAmount } from "@/lib/token";
+import { t, tRich } from "@/lib/i18n";
 import { validateAdminAction } from "@/lib/validation";
 import { CopyButton } from "./CopyButton";
 import { TokenAmount } from "./TokenAmount";
@@ -61,7 +62,7 @@ export function AdminPanel() {
         const tx = await client.get_config();
         if (!cancelled) setAdmin(tx.result.admin);
       } catch {
-        if (!cancelled) setAdminError("Could not read the escrow configuration.");
+        if (!cancelled) setAdminError(t("admin.configFailed"));
       }
     })();
     return () => {
@@ -119,7 +120,7 @@ export function AdminPanel() {
       const hash = sent.sendTransactionResponse?.hash;
       if (hash) setTxHash(hash);
     } catch (e) {
-      setActionError(walletErrorMessage(e, "Transaction failed or was declined."));
+      setActionError(walletErrorMessage(e, t("tx.failedOrDeclined")));
     } finally {
       gate.current.release();
       setPending(null);
@@ -131,38 +132,36 @@ export function AdminPanel() {
     return (
       <div className="rounded-lg border border-neutral-800 bg-neutral-900/50 p-6">
         <p className="text-sm text-neutral-400">
-          Connect the escrow admin wallet to resolve disputes.
+          {t("admin.connect")}
         </p>
         <button
           onClick={connect}
           disabled={connecting}
           className="mt-3 rounded-md bg-white px-3 py-1.5 text-xs font-medium text-black transition hover:bg-neutral-200 disabled:opacity-50"
         >
-          {connecting ? "Connecting…" : "Connect Freighter"}
+          {connecting ? t("wallet.connecting") : t("wallet.connect")}
         </button>
       </div>
     );
   }
 
   if (adminError) return <p className="text-sm text-red-400">{adminError}</p>;
-  if (admin === null) return <p className="text-sm text-neutral-400">Checking permissions…</p>;
+  if (admin === null) return <p className="text-sm text-neutral-400">{t("admin.checking")}</p>;
 
   if (admin !== address) {
     return (
       <div className="rounded-lg border border-neutral-800 bg-neutral-900/50 p-6 text-sm">
-        <p className="text-neutral-300">This wallet cannot resolve disputes.</p>
+        <p className="text-neutral-300">{t("admin.forbidden")}</p>
         <p className="mt-2 text-xs text-neutral-500">
-          The escrow names{" "}
-          <span className="font-mono">{shortAddress(admin, 8)}</span> as its
-          admin. Dispute resolution is deliberately a separate role from
-          registry verification, so no single key both admits an institution
-          and settles claims against it.
+          {tRich("admin.forbiddenHint", {
+            admin: <span className="font-mono">{shortAddress(admin, 8)}</span>,
+          })}
         </p>
       </div>
     );
   }
 
-  if (disputed === null) return <p className="text-sm text-neutral-400">Loading disputes…</p>;
+  if (disputed === null) return <p className="text-sm text-neutral-400">{t("admin.loading")}</p>;
 
   if (disputed.length === 0) {
     return (
@@ -204,6 +203,7 @@ export function AdminPanel() {
         const refundKey = `${grant.grant_id}:${term.term_index}:false`;
         const busy = pending !== null || !online;
         const grantToken = metadataByToken.get(grant.token) ?? fallbackToken;
+        const formattedAmount = formatTokenAmount(grant.term_amount, grantToken);
         return (
           <div
             key={`${grant.grant_id}-${term.term_index}`}
@@ -211,7 +211,7 @@ export function AdminPanel() {
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="font-medium">
-                Grant #{grant.grant_id}, term {term.term_index}
+                {t("common.grantTerm", { grant: grant.grant_id, term: term.term_index })}
               </span>
               <span className="font-mono text-sm">
                 <TokenAmount amount={grant.term_amount} metadata={grantToken} />
@@ -220,45 +220,77 @@ export function AdminPanel() {
 
             <dl className="mt-3 grid grid-cols-1 gap-1 text-xs text-neutral-400 sm:grid-cols-2">
               <div>
-                <dt className="inline">Sponsor: </dt>
+                <dt className="inline">{t("admin.sponsorLabel")} </dt>
                 <dd className="inline-flex items-center gap-1 font-mono text-neutral-300">
                   {shortAddress(grant.sponsor, 6)}
                   <CopyButton value={grant.sponsor} label="Copy sponsor address" />
                 </dd>
               </div>
               <div>
-                <dt className="inline">Institution: </dt>
+                <dt className="inline">{t("admin.institutionLabel")} </dt>
                 <dd className="inline-flex items-center gap-1 font-mono text-neutral-300">
                   {shortAddress(grant.institution, 6)}
                   <CopyButton value={grant.institution} label="Copy institution address" />
                 </dd>
               </div>
               <div>
-                <dt className="inline">Attested: </dt>
+                <dt className="inline">{t("admin.attestedLabel")} </dt>
                 <dd className="inline text-neutral-300">
                   {formatTimestamp(term.attested_at)}
                 </dd>
               </div>
             </dl>
 
-            <div className="mt-4 flex flex-wrap gap-2">
-              <button
-                onClick={() => setConfirming(releaseKey)}
-                disabled={busy || !online}
-                aria-busy={pending === releaseKey}
-                className="rounded-md bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-emerald-500 disabled:opacity-40"
-              >
-                Pay the institution
-              </button>
-              <button
-                onClick={() => setConfirming(refundKey)}
-                disabled={busy || !online}
-                aria-busy={pending === refundKey}
-                className="rounded-md bg-sky-600 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-sky-500 disabled:opacity-40"
-              >
-                Refund the sponsor
-              </button>
-            </div>
+            {confirming === releaseKey || confirming === refundKey ? (
+              <div className="mt-4 rounded-md bg-neutral-900 p-3 text-xs">
+                <p className="text-neutral-200">
+                  {confirming === releaseKey
+                    ? t("admin.confirmRelease", { amount: formattedAmount })
+                    : t("admin.confirmRefund", { amount: formattedAmount })}
+                </p>
+                <div className="mt-3 flex gap-2">
+                  <button
+                    onClick={() =>
+                      resolve(
+                        grant.grant_id,
+                        term.term_index,
+                        confirming === releaseKey,
+                      )
+                    }
+                    disabled={busy || !online}
+                    className="rounded-md bg-white px-3 py-1.5 font-medium text-black disabled:opacity-40"
+                  >
+                    {busy ? t("wallet.confirm") : t("admin.confirmYes")}
+                  </button>
+                  <button
+                    onClick={() => setConfirming(null)}
+                    disabled={busy || !online}
+                    className="rounded-md border border-neutral-700 px-3 py-1.5 text-neutral-300 disabled:opacity-40"
+                  >
+                    {t("common.cancel")}
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="mt-4 flex flex-wrap gap-2">
+                <button
+                  onClick={() => setConfirming(releaseKey)}
+                  disabled={busy || !online}
+                  aria-busy={pending === releaseKey}
+                  className="rounded-md bg-emerald-700 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-emerald-800 disabled:opacity-40"
+                >
+                  {t("admin.pay")}
+                </button>
+                <button
+                  onClick={() => setConfirming(refundKey)}
+                  disabled={busy || !online}
+                  aria-busy={pending === refundKey}
+                  className="rounded-md bg-sky-700 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-sky-800 disabled:opacity-40"
+                >
+                  {t("admin.refund")}
+                </button>
+              </div>
+            )}
           </div>
         );
       })}

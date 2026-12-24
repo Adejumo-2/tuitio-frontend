@@ -15,6 +15,7 @@ import { api, type Institution } from "@/lib/api";
 import { env } from "@/lib/env";
 import { createTxGate } from "@/lib/txGuard";
 import { fallbackTokenMetadata, formatTokenTotals } from "@/lib/token";
+import { t, tCode, tRich } from "@/lib/i18n";
 import { CopyButton } from "./CopyButton";
 import { TokenAmount } from "./TokenAmount";
 import { useOnlineStatus } from "@/lib/useOnlineStatus";
@@ -58,14 +59,14 @@ export function InstitutionDashboard() {
     return (
       <div className="rounded-lg border border-neutral-800 bg-neutral-900/50 p-6">
         <p className="text-sm text-neutral-400">
-          Connect the wallet registered as your institution.
+          {t("institution.connect")}
         </p>
         <button
           onClick={connect}
           disabled={connecting}
           className="mt-3 rounded-md bg-white px-3 py-1.5 text-xs font-medium text-black transition hover:bg-neutral-200 disabled:opacity-50"
         >
-          {connecting ? "Connecting…" : "Connect Freighter"}
+          {connecting ? t("wallet.connecting") : t("wallet.connect")}
         </button>
       </div>
     );
@@ -89,11 +90,9 @@ export function InstitutionDashboard() {
   if (registered === false) {
     return (
       <div className="rounded-lg border border-amber-500/30 bg-amber-500/5 p-6 text-sm">
-        <p className="text-amber-300">This wallet is not a registered institution.</p>
+        <p className="text-amber-300">{t("institution.unregistered")}</p>
         <p className="mt-2 text-neutral-400">
-          Registration is permissionless, but only a verified institution can be
-          named in a grant. Register the address, then ask the registry admin to
-          verify it.
+          {t("institution.unregisteredHint")}
         </p>
       </div>
     );
@@ -143,7 +142,7 @@ export function InstitutionDashboard() {
       if (hash) setTxHash(hash);
     } catch (e) {
       setActionError(
-        e instanceof Error ? e.message : "Transaction failed or was declined.",
+        e instanceof Error ? e.message : t("tx.failedOrDeclined"),
       );
     } finally {
       gate.current.release();
@@ -152,7 +151,7 @@ export function InstitutionDashboard() {
   }
 
   if (error) return <p className="text-sm text-red-400">{error}</p>;
-  if (rows === null) return <p className="text-sm text-neutral-400">Loading…</p>;
+  if (rows === null) return <p className="text-sm text-neutral-400">{t("common.loading")}</p>;
 
   const attestable = rows.filter(
     (r) => r.grant.status === "active" && r.terms[r.grant.next_term]?.status === "pending",
@@ -184,17 +183,22 @@ export function InstitutionDashboard() {
                     : "bg-amber-500/15 text-amber-300"
               }`}
             >
-              {me.status}
+              {tCode("institutionStatus", me.status)}
             </span>
           </div>
           <p className="mt-2 inline-flex flex-wrap items-center gap-1 text-xs text-neutral-400">
-            Tuition is paid to{" "}
-            <span className="font-mono text-neutral-300">{me.payout}</span>
-            <CopyButton value={me.payout} label="Copy payout address" />
+            {tRich("institution.paidTo", {
+              payout: (
+                <>
+                  <span className="font-mono text-neutral-300">{me.payout}</span>
+                  <CopyButton value={me.payout} label="Copy payout address" />
+                </>
+              ),
+            })}
           </p>
           {me.status !== "verified" && (
             <p className="mt-2 text-xs text-amber-300">
-              Only a verified institution can be named in new grants.
+              {t("institution.unverifiedHint")}
             </p>
           )}
         {me.status === "verified" && (
@@ -230,7 +234,7 @@ export function InstitutionDashboard() {
                 />
                 <button
                   type="submit"
-                  className="rounded-md bg-emerald-600 px-4 py-2 text-xs font-medium text-white hover:bg-emerald-500 focus-visible:ring-2 focus-visible:ring-emerald-500 disabled:opacity-50"
+                  className="rounded-md bg-emerald-700 px-4 py-2 text-xs font-medium text-white hover:bg-emerald-800 focus-visible:ring-2 focus-visible:ring-emerald-500 disabled:opacity-50"
                 >
                   Update
                 </button>
@@ -245,17 +249,17 @@ export function InstitutionDashboard() {
       )}
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-        <Stat label="Grants naming you" value={String(rows.length)} />
-        <Stat label="Terms you can attest" value={String(attestable.length)} />
+        <Stat label={t("institution.grantsNamingYou")} value={String(rows.length)} />
+        <Stat label={t("institution.attestable")} value={String(attestable.length)} />
         <Stat
-          label="Still in escrow for you"
+          label={t("institution.owed")}
           value={formatTokenTotals(owedItems, metadataByToken, fallbackToken)}
         />
       </div>
 
       {attestable.length > 0 && (
         <section className="space-y-3">
-          <h2 className="text-lg font-medium">Awaiting your attestation</h2>
+          <h2 className="text-lg font-medium">{t("institution.awaiting")}</h2>
           {attestable.map((r) => {
             const term = r.terms[r.grant.next_term];
             const key = `${r.grant.grant_id}:${term.term_index}`;
@@ -267,21 +271,21 @@ export function InstitutionDashboard() {
               >
                 <div className="text-sm">
                   <div className="font-medium">
-                    Grant #{r.grant.grant_id}, term {term.term_index}
+                    {t("common.grantTerm", { grant: r.grant.grant_id, term: term.term_index })}
                   </div>
                   <div className="text-xs text-neutral-400">
-                    Releases{" "}
-                    <TokenAmount amount={r.grant.term_amount} metadata={grantToken} />{" "}
-                    once the sponsor&apos;s window closes
+                    {tRich("institution.releases", {
+                      amount: <TokenAmount amount={r.grant.term_amount} metadata={grantToken} />,
+                    })}
                   </div>
                 </div>
                 <button
                   onClick={() => attest(r.grant.grant_id, term.term_index)}
                   disabled={pending !== null || me?.status !== "verified" || wrongNetwork || !online}
                   aria-busy={pending === key}
-                  className="rounded-md bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-emerald-500 focus-visible:ring-2 focus-visible:ring-emerald-500 disabled:opacity-40"
+                  className="rounded-md bg-emerald-700 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-emerald-800 focus-visible:ring-2 focus-visible:ring-emerald-500 disabled:opacity-40"
                 >
-                  {pending === key ? "Confirm in Freighter…" : "Attest term"}
+                  {pending === key ? t("wallet.confirm") : t("institution.attest")}
                 </button>
               </div>
             );
@@ -317,7 +321,7 @@ export function InstitutionDashboard() {
       />
 
       <section className="space-y-3">
-        <h2 className="text-lg font-medium">All grants naming your institution</h2>
+        <h2 className="text-lg font-medium">{t("institution.allGrants")}</h2>
         {rows.length === 0 ? (
           <EmptyState
             icon="📋"
