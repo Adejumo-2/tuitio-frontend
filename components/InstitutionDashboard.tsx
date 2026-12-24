@@ -9,7 +9,7 @@ import { EmptyState } from "./EmptyState";
 import { GrantCard, useRoleGrants } from "./RoleGrants";
 import { TxResult } from "./TxResult";
 import { useTokenMetadataMap } from "./useTokenMetadata";
-import { escrowClient } from "@/lib/contracts";
+import { escrowClient, registryClient } from "@/lib/contracts";
 import { api, type Institution } from "@/lib/api";
 import { env } from "@/lib/env";
 import { fallbackTokenMetadata, formatTokenTotals } from "@/lib/token";
@@ -18,7 +18,7 @@ import { TokenAmount } from "./TokenAmount";
 import { useOnlineStatus } from "@/lib/useOnlineStatus";
 
 export function InstitutionDashboard() {
-  const { address, connect, connecting } = useWallet();
+  const { address, connect, connecting, wrongNetwork } = useWallet();
   const online = useOnlineStatus();
   const { rows, error, reload } = useRoleGrants("institution", address);
   const metadataByToken = useTokenMetadataMap(
@@ -68,6 +68,21 @@ export function InstitutionDashboard() {
     );
   }
 
+  if (wrongNetwork) {
+    return (
+      <div className="rounded-lg border border-amber-500/30 bg-amber-500/5 p-6">
+        <p className="text-amber-300 font-medium">
+          Wrong network — please switch Freighter to &ldquo;Test SDF Network&rdquo;
+        </p>
+        <p className="mt-2 text-neutral-400">
+          This app only works on the Stellar testnet. Open Freighter, go to
+          Settings, and select &ldquo;Test SDF Network&rdquo;. Write actions are disabled
+          until you switch.
+        </p>
+      </div>
+    );
+  }
+
   if (registered === false) {
     return (
       <div className="rounded-lg border border-amber-500/30 bg-amber-500/5 p-6 text-sm">
@@ -79,6 +94,32 @@ export function InstitutionDashboard() {
         </p>
       </div>
     );
+  }
+
+  async function updatePayout(newPayout: string) {
+    if (!address) return;
+    setActionError(null);
+    setTxHash(null);
+    try {
+      // The payout address lives on the registry contract, not the escrow.
+      const client = await registryClient(
+        address,
+        freighterSigner(env.networkPassphrase, address),
+      );
+      const tx = await client.update_payout({
+        institution: address,
+        new_payout: newPayout,
+      });
+      const sent = await tx.signAndSend();
+      const hash = sent.sendTransactionResponse?.hash;
+      if (hash) setTxHash(hash);
+    } catch (e) {
+      setActionError(
+        e instanceof Error ? e.message : "Transaction failed or was declined.",
+      );
+    } finally {
+      setPending(null);
+    }
   }
 
   async function attest(grantId: number, termIndex: number) {
@@ -151,6 +192,50 @@ export function InstitutionDashboard() {
               Only a verified institution can be named in new grants.
             </p>
           )}
+        {me.status === "verified" && (
+          <div className="mt-4 p-4 rounded-lg border border-neutral-700 bg-neutral-900/50">
+            <h3 className="font-medium text-sm mb-3">Update payout address</h3>
+            <p className="text-xs text-neutral-400 mb-3">
+              Future grants will pay out to this address. Enter a new G-address
+              (starting with G) to update the institution&apos;s payout.
+            </p>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                const input = e.currentTarget.elements.namedItem(
+                  "newPayout",
+                ) as HTMLInputElement;
+                const newPayout = input.value.trim();
+                if (newPayout && /^G[A-Za-z0-9]{56}$/.test(newPayout)) {
+                  updatePayout(newPayout);
+                  input.value = "";
+                } else {
+                  setActionError("Invalid G-address format.");
+                }
+              }}
+            >
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  name="newPayout"
+                  placeholder="G-address..."
+                  required
+                  className="flex-1 rounded-md border border-neutral-700 bg-neutral-900 p-2 text-sm text-neutral-100 focus-visible:ring-2 focus-visible:ring-emerald-500 "
+                  autoComplete="off"
+                />
+                <button
+                  type="submit"
+                  className="rounded-md bg-emerald-600 px-4 py-2 text-xs font-medium text-white hover:bg-emerald-500 focus-visible:ring-2 focus-visible:ring-emerald-500 disabled:opacity-50"
+                >
+                  Update
+                </button>
+              </div>
+              {actionError && (
+                <p className="mt-2 text-sm text-red-400">{actionError}</p>
+              )}
+            </form>
+          </div>
+        )}
         </div>
       )}
 
@@ -187,8 +272,8 @@ export function InstitutionDashboard() {
                 </div>
                 <button
                   onClick={() => attest(r.grant.grant_id, term.term_index)}
-                  disabled={pending !== null || me?.status !== "verified" || !online}
-                  className="rounded-md bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-emerald-500 disabled:opacity-40"
+                  disabled={pending !== null || me?.status !== "verified" || wrongNetwork || !online}
+                  className="rounded-md bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-emerald-500 focus-visible:ring-2 focus-visible:ring-emerald-500 disabled:opacity-40"
                 >
                   {pending === key ? "Confirm in Freighter…" : "Attest term"}
                 </button>

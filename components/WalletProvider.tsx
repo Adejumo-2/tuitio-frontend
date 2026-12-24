@@ -19,6 +19,7 @@ interface WalletState {
   connecting: boolean;
   error: string | null;
   connect: () => Promise<void>;
+  wrongNetwork: boolean | null;
 }
 
 const WalletContext = createContext<WalletState>({
@@ -26,12 +27,30 @@ const WalletContext = createContext<WalletState>({
   connecting: false,
   error: null,
   connect: async () => {},
+  wrongNetwork: null,
 });
 
 export function WalletProvider({ children }: { children: ReactNode }) {
   const [address, setAddress] = useState<string | null>(null);
   const [connecting, setConnecting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [wrongNetwork, setWrongNetwork] = useState<boolean | null>(null);
+
+  const checkNetwork = async (addr: string | null) => {
+    if (!addr) {
+      setWrongNetwork(null);
+      return;
+    }
+    try {
+      const details = await freighterApi.getNetworkDetails();
+      const expectedPassphrase =
+        process.env.NEXT_PUBLIC_NETWORK_PASSPHRASE?.trim() ||
+        "Test SDF Network ; September 2015";
+      setWrongNetwork(details.networkPassphrase !== expectedPassphrase);
+    } catch {
+      setWrongNetwork(null);
+    }
+  };
 
   // Restore an already-authorized wallet on mount.
   useEffect(() => {
@@ -40,7 +59,10 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         const connected = await freighterApi.isConnected();
         if (connected.isConnected) {
           const { address } = await freighterApi.getAddress();
-          if (address) setAddress(address);
+          if (address) {
+            setAddress(address);
+            await checkNetwork(address);
+          }
         }
       } catch {
         // Freighter not installed; the connect button surfaces it.
@@ -62,15 +84,31 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  // Re-check the network when the tab regains focus.
+  useEffect(() => {
+    let cancelled = false;
+    const handleVisibilityChange = async () => {
+      if (!document.hidden) {
+        if (address) await checkNetwork(address);
+      }
+    };
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    return () => {
+      cancelled = true;
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+    };
+  }, [address]);
+
   return (
-    <WalletContext.Provider value={{ address, connecting, error, connect }}>
+    <WalletContext.Provider value={{ address, connecting, error, connect, wrongNetwork }}>
       {children}
     </WalletContext.Provider>
   );
 }
 
 export function useWallet() {
-  return useContext(WalletContext);
+  const ctx = useContext(WalletContext);
+  return { ...ctx, wrongNetwork: ctx.wrongNetwork };
 }
 
 // The raw Freighter signer, shaped for the stellar-sdk contract Client.
@@ -92,3 +130,4 @@ export function freighterSigner(networkPassphrase: string, address: string | nul
     }
   };
 }
+
