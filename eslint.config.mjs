@@ -5,6 +5,12 @@ import nextTs from "eslint-config-next/typescript";
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
+  {
+    rules: {
+      // Every image must go through next/image for optimization and sizing.
+      "@next/next/no-img-element": "error",
+    },
+  },
   // User-facing text belongs in lib/i18n. A warning rather than an error, so it
   // does not fail CI for branches written before the catalogue existed.
   {

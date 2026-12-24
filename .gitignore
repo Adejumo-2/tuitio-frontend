@@ -29,6 +29,9 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
+# generated bundle size reports
+/bundle-size/
+
 # playwright
 /test-results/
 /playwright-report/
