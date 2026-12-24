@@ -22,6 +22,14 @@ import { CopyButton } from "./CopyButton";
 import { TokenAmount } from "./TokenAmount";
 import { useOnlineStatus } from "@/lib/useOnlineStatus";
 
+/**
+ * Role-aware dashboard for a registered institution.
+ *
+ * Shows verification status, payout address, owed totals, attestable terms,
+ * and all grants naming the connected wallet's institution.
+ *
+ * @remarks Status text accompanies colour; buttons show pending state.
+ */
 export function InstitutionDashboard() {
   const { address, connect, connecting, wrongNetwork } = useWallet();
   const online = useOnlineStatus();

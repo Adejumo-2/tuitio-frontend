@@ -21,6 +21,14 @@ import { validateGrantForm } from "@/lib/validation";
 import { TokenAmount } from "./TokenAmount";
 import { useOnlineStatus } from "@/lib/useOnlineStatus";
 
+/**
+ * Sponsor form that funds a new grant through the escrow contract.
+ *
+ * Loads verified institutions, shows the total commitment, and requires a
+ * connected Freighter wallet. Defaults: 50 per term, 3 terms.
+ *
+ * @remarks Inputs have visible labels; submit button announces pending state.
+ */
 export function CreateGrantForm() {
   const { address, connecting } = useWallet();
   const [institutionError, setInstitutionError] = useState<string | null>(null);

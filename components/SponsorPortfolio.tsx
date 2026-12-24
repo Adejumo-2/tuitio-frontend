@@ -13,6 +13,11 @@ import { fallbackTokenMetadata, formatTokenTotals } from "@/lib/token";
 import { t } from "@/lib/i18n";
 import { shortAddress, TERM_STATUS_LABEL } from "@/lib/format";
 
+/**
+ * Sponsor portfolio with totals, open claims, search, and dispute countdowns.
+ *
+ * @remarks Search is debounced by 300 ms; empty states are plain text.
+ */
 export function SponsorPortfolio() {
   const { address, connect, connecting } = useWallet();
   const { rows, error } = useRoleGrants("sponsor", address);

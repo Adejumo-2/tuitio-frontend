@@ -117,12 +117,25 @@ loading, error and empty states. Update the page snapshots with
 The app ships a web manifest and icon set, so it can be installed as a
 standalone app from a Chromium-based browser.
 
+## Documentation
+
+- [DEPLOYMENT.md](DEPLOYMENT.md) — Vercel configuration, environment variables,
+  preview vs. production, domains, rollback, troubleshooting, and self-hosting.
+- [docs/ADMIN_OPERATIONS.md](docs/ADMIN_OPERATIONS.md) — admin roles, verifying
+  and suspending institutions, resolving disputes, emergency procedures, and
+  security implications.
+- [docs/COMPONENTS.md](docs/COMPONENTS.md) — component and hook API reference
+  (props, defaults, examples, accessibility notes).
+- [docs/STATE_MANAGEMENT.md](docs/STATE_MANAGEMENT.md) — where state lives, the
+  API-to-component data flow, and caching/revalidation.
+
 ## Deployment
 
 See [DEPLOYMENT.md](DEPLOYMENT.md) for the Vercel + Render path the live
-demo runs on, and a single-machine tunnel alternative. See
-[CACHING.md](docs/CACHING.md) for the CDN cache policy and invalidation steps,
-and [BUILD_PERFORMANCE.md](docs/BUILD_PERFORMANCE.md) for CI build caching.
+demo runs on, the full deployment guide, a single-machine tunnel alternative,
+and self-hosting instructions. See [CACHING.md](docs/CACHING.md) for the CDN
+cache policy and invalidation steps, and
+[BUILD_PERFORMANCE.md](docs/BUILD_PERFORMANCE.md) for CI build caching.
 
 ## Configuration
 

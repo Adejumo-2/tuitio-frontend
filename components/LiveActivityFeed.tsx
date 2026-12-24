@@ -15,6 +15,12 @@ const STATUS: Record<StreamStatus, { dot: string; label: string }> = {
   reconnecting: { dot: "bg-amber-400 animate-pulse", label: t("activity.stream.reconnecting") },
 };
 
+/**
+ * Live wrapper around {@link ActivityFeed} backed by the SSE stream.
+ *
+ * @param props.initialActivity - Server-rendered rows used as the initial list.
+ * @remarks Status text accompanies the connection dot.
+ */
 export function LiveActivityFeed({ initialActivity }: { initialActivity: Activity[] }) {
   const { activity, status } = useActivityStream(initialActivity);
   const s = STATUS[status];

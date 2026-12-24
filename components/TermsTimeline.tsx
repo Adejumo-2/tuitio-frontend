@@ -6,6 +6,12 @@ import { TERM_STATUS_LABEL, TERM_STATUS_STYLE, formatTimestamp } from "@/lib/for
 import { DisputeWindow } from "./DisputeWindow";
 import { t } from "@/lib/i18n";
 
+/**
+ * Ordered timeline of a grant's terms with status and key timestamps.
+ *
+ * @param props.terms - Terms in index order.
+ * @remarks Uses an ordered list; status text accompanies colour badges.
+ */
 export function TermsTimeline({ terms }: { terms: Term[] }) {
   return (
     <ol className="space-y-3">
