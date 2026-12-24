@@ -1,7 +1,14 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { env, explorerTxUrl } from "./env";
+import {
+  env,
+  explorerTxUrl,
+  validateEnv,
+  assertValidEnv,
+  EnvValidationError,
+  REQUIRED_ENV_VARS,
+} from "./env";
 
 describe(".env.example", () => {
   const template = readFileSync(resolve(process.cwd(), ".env.example"), "utf8");
@@ -190,5 +197,52 @@ describe("overrides", () => {
     vi.stubEnv("NEXT_PUBLIC_TOKEN_DECIMALS", "3.5");
     vi.resetModules();
     await expect(import("./env")).rejects.toThrow(/Invalid NEXT_PUBLIC_TOKEN_DECIMALS/);
+  });
+});
+
+function validEnv(): Record<string, string> {
+  return {
+    API_URL: "http://localhost:8080",
+    NEXT_PUBLIC_API_URL: "http://localhost:8080",
+    NEXT_PUBLIC_RPC_URL: "https://soroban-testnet.stellar.org",
+    NEXT_PUBLIC_NETWORK_PASSPHRASE: "Test SDF Network ; September 2015",
+    NEXT_PUBLIC_REGISTRY_CONTRACT: "CREG",
+    NEXT_PUBLIC_ESCROW_CONTRACT: "CESC",
+    NEXT_PUBLIC_TOKEN_CONTRACT: "CTOK",
+    NEXT_PUBLIC_TOKEN_SYMBOL: "XLM",
+    NEXT_PUBLIC_TOKEN_DECIMALS: "7",
+    NEXT_PUBLIC_EXPLORER_TX_BASE: "https://stellar.expert/explorer/testnet/tx",
+  };
+}
+
+describe("build-time validation", () => {
+  it("accepts a complete environment", () => {
+    expect(validateEnv(validEnv())).toEqual([]);
+    expect(() => assertValidEnv(validEnv())).not.toThrow();
+  });
+
+  it("reports every missing required variable in one error", () => {
+    const incomplete = validEnv();
+    delete incomplete.API_URL;
+    incomplete.NEXT_PUBLIC_RPC_URL = "";
+    const errors = validateEnv(incomplete);
+    expect(errors).toHaveLength(2);
+    expect(errors[0]).toContain("API_URL");
+    expect(errors[1]).toContain("NEXT_PUBLIC_RPC_URL");
+    expect(() => assertValidEnv(incomplete, "production")).toThrow(EnvValidationError);
+  });
+
+  it("rejects malformed URLs and token decimals", () => {
+    const invalid = validEnv();
+    invalid.NEXT_PUBLIC_API_URL = "not-a-url";
+    invalid.NEXT_PUBLIC_TOKEN_DECIMALS = "39";
+    const errors = validateEnv(invalid);
+    expect(errors).toHaveLength(2);
+    expect(errors.join("\n")).toContain("NEXT_PUBLIC_API_URL");
+    expect(errors.join("\n")).toContain("NEXT_PUBLIC_TOKEN_DECIMALS");
+  });
+
+  it("lists all required variables", () => {
+    expect(Object.keys(REQUIRED_ENV_VARS)).toContain("NEXT_PUBLIC_ESCROW_CONTRACT");
   });
 });

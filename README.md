@@ -126,12 +126,27 @@ and [BUILD_PERFORMANCE.md](docs/BUILD_PERFORMANCE.md) for CI build caching.
 
 ## Configuration
 
+Environment configuration is validated at build time (`pnpm check-env` runs
+the same check) and fails fast with a list of missing or invalid variables.
 See [.env.example](.env.example): backend API URL, request timeout and retry
 settings, RPC URL, network passphrase, deployed contract addresses, and the
 demo token contract/symbol.
 
 For the component tree, the server/client boundary and how data flows through
 the app, see [components/README.md](components/README.md).
+
+- `.env.local` — local overrides (copy `.env.local.example`; ignored by git)
+- `.env.staging` — staging and Vercel preview deployments
+- `.env.production` — production builds
+
+`APP_ENV` (or `VERCEL_ENV`) selects the environment file. Access values through
+the type-safe `env` object in `lib/env.ts`.
+
+## PR previews
+
+Pull requests get an automatic Vercel preview deployment with the URL posted as
+a PR comment. The preview is removed when the PR is merged or closed. Setup is
+described in [DEPLOYMENT.md](DEPLOYMENT.md).
 
 ## Related repositories
 

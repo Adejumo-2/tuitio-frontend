@@ -41,14 +41,21 @@ export function CreateGrantForm() {
   const gate = useRef(createTxGate());
 
   useEffect(() => {
+    let cancelled = false;
     api
       .institutions()
       .then((list) => {
+        if (cancelled) return;
         const live = list.filter((i) => i.status === "verified");
         setInstitutions(live);
         if (live.length > 0) setInstitution(live[0].address);
       })
-      .catch(() => setError(t("createGrant.loadFailed")));
+      .catch(() => {
+        if (!cancelled) setError(t("createGrant.loadFailed"));
+      });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const perTermSmallest = toSmallestUnit(termAmount || "0", token);

@@ -39,13 +39,16 @@ export function InstitutionDashboard() {
 
   useEffect(() => {
     if (!address) return;
+    let cancelled = false;
     api
       .institution(address)
       .then((i) => {
+        if (cancelled) return;
         setMe(i);
         setRegistered(true);
       })
       .catch(() => {
+        if (cancelled) return;
         setMe(null);
         // A network failure while offline is not a verdict that the wallet is
         // unregistered — keep any cached grants visible in read-only mode.
@@ -55,6 +58,9 @@ export function InstitutionDashboard() {
           setRegistered(false);
         }
       });
+    return () => {
+      cancelled = true;
+    };
   }, [address]);
 
   if (!address) {
