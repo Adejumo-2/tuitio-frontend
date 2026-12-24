@@ -1,5 +1,9 @@
+"use client";
+
+import { useEffect, useState } from "react";
 import type { Term } from "@/lib/api";
 import { TERM_STATUS_LABEL, TERM_STATUS_STYLE, formatTimestamp } from "@/lib/format";
+import { DisputeWindow } from "./DisputeWindow";
 import { t } from "@/lib/i18n";
 
 export function TermsTimeline({ terms }: { terms: Term[] }) {
@@ -18,10 +22,10 @@ export function TermsTimeline({ terms }: { terms: Term[] }) {
               {TERM_STATUS_LABEL[term.status] ?? term.status}
             </span>
           </div>
-          <div className="text-xs text-neutral-400">
+          <div className="text-xs text-neutral-400 sm:pr-8">
             {term.attested_at > 0 && <div>{t("timeline.attested", { time: formatTimestamp(term.attested_at) })}</div>}
             {term.release_after > 0 && (
-              <div>{t("timeline.windowCloses", { time: formatTimestamp(term.release_after) })}</div>
+              <DisputeWindow releaseAfter={term.release_after} />
             )}
           </div>
         </li>

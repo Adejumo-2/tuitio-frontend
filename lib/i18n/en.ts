@@ -110,6 +110,7 @@ export const en = {
   "detail.token": "Token",
   "detail.created": "Created",
   "detail.actions": "Actions",
+  "detail.activity": "Activity",
 
   "timeline.term": "Term {term}",
   "timeline.attested": "Attested {time}",
