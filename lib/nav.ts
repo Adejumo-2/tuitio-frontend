@@ -21,6 +21,7 @@ export interface NavItem {
 /// is never trapped without a way to become a sponsor.
 export const NAV_ITEMS: readonly NavItem[] = [
   { href: "/", label: "Dashboard" },
+  { href: "/analytics", label: "Analytics" },
   { href: "/institutions", label: "Institutions" },
   { href: "/sponsor", label: "Fund a grant" },
   { href: "/portfolio", label: "My grants", roles: ["sponsor"] },
