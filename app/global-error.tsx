@@ -1,5 +1,7 @@
 "use client"; // Error boundaries must be Client Components.
 
+import { useEffect } from "react";
+import { reportError } from "@/lib/errorReporting";
 import { locale, t } from "@/lib/i18n";
 
 // Catches errors thrown in the root layout itself, where the normal error.tsx
@@ -12,6 +14,10 @@ export default function GlobalError({
   error: Error & { digest?: string };
   retry: () => void;
 }) {
+  useEffect(() => {
+    reportError(error);
+  }, [error]);
+
   return (
     <html lang={locale}>
       <body className="min-h-screen bg-neutral-950 text-neutral-100 antialiased">

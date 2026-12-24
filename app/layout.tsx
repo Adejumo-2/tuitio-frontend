@@ -4,6 +4,8 @@ import "./globals.css";
 import { WalletProvider } from "@/components/WalletProvider";
 import { SiteNav } from "@/components/SiteNav";
 import { BackendStatus } from "@/components/BackendStatus";
+import { AnalyticsProvider } from "@/components/AnalyticsProvider";
+import { FeatureFlagProvider } from "@/components/FeatureFlagProvider";
 import { TestnetBanner } from "@/components/TestnetBanner";
 import {
   OfflineIndicator,
@@ -62,17 +64,20 @@ export default function RootLayout({
     <html lang={locale} className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
       <body className="min-h-full bg-neutral-950 text-neutral-100">
         <WalletProvider>
-          <TestnetBanner />
-          <ServiceWorkerRegistrar />
-          <OfflineIndicator />
-          <BackendStatus />
-          <header className="border-b border-neutral-800">
-            <SiteNav />
-          </header>
-          <main className="mx-auto max-w-5xl px-6 py-8">{children}</main>
-          <footer className="border-t border-neutral-800 py-6 text-center text-xs text-neutral-500">
-            {t("app.footer")}
-          </footer>
+          <FeatureFlagProvider>
+            <TestnetBanner />
+            <ServiceWorkerRegistrar />
+            <OfflineIndicator />
+            <AnalyticsProvider />
+            <BackendStatus />
+            <header className="border-b border-neutral-800">
+              <SiteNav />
+            </header>
+            <main className="mx-auto max-w-5xl px-6 py-8">{children}</main>
+            <footer className="border-t border-neutral-800 py-6 text-center text-xs text-neutral-500">
+              {t("app.footer")}
+            </footer>
+          </FeatureFlagProvider>
         </WalletProvider>
       </body>
     </html>
