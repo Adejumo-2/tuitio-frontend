@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import type { Term } from "@/lib/api";
 import { TERM_STATUS_LABEL, TERM_STATUS_STYLE, formatTimestamp } from "@/lib/format";
 import { DisputeWindow } from "./DisputeWindow";
@@ -21,7 +22,12 @@ export function TermsTimeline({ terms }: { terms: Term[] }) {
           className="flex flex-col gap-1 rounded-lg border border-neutral-800 bg-neutral-900/50 p-4 sm:flex-row sm:items-center sm:justify-between"
         >
           <div>
-            <span className="font-medium">{t("timeline.term", { term: term.term_index })}</span>
+            <Link
+              href={`/grants/${term.grant_id}/terms/${term.term_index}`}
+              className="font-medium underline-offset-2 hover:underline"
+            >
+              {t("timeline.term", { term: term.term_index })}
+            </Link>
             <span
               className={`ml-3 rounded-full px-2 py-0.5 text-xs ${TERM_STATUS_STYLE[term.status] ?? "bg-neutral-800 text-neutral-300"}`}
             >

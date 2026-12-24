@@ -6,6 +6,7 @@
 // a burst of keystrokes resolves to a single filter pass.
 
 import { useState } from "react";
+import Link from "next/link";
 import type { Institution } from "@/lib/api";
 import { shortAddress } from "@/lib/format";
 import { t, tCode } from "@/lib/i18n";
@@ -67,7 +68,12 @@ export function InstitutionsList({ institutions }: { institutions: Institution[]
           renderItem={(i) => (
             <div className="rounded-lg border border-neutral-800 bg-neutral-900/50 p-4">
               <div className="flex items-center justify-between">
-                <span className="font-medium">{i.name}</span>
+                <Link
+                  href={`/institutions/${i.address}`}
+                  className="font-medium underline-offset-2 hover:underline"
+                >
+                  {i.name}
+                </Link>
                 <span
                   className={`rounded-full px-2 py-0.5 text-xs ${STATUS_STYLE[i.status] ?? "bg-neutral-800"}`}
                 >

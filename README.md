@@ -35,12 +35,16 @@ through the Soroban contracts via a Freighter wallet.
   before paying the institution or refunding the sponsor. The admin address is
   read from the contract, so the UI cannot disagree with what the contract
   will accept.
-- **Institutions** — registered schools with verification status.
+- **Institutions** — registered schools with verification status and an
+  institution profile page listing its grants.
 - **Help / FAQ** (`/help`) — plain-language explanation of escrow,
   attestation, dispute windows and the sponsor, institution and admin roles.
 - **Fund a grant** — the sponsor flow: pick a verified institution, name the
   student, set per-term amount and term count; the full commitment transfers
   into escrow on submission.
+- **Navigation & sharing** — breadcrumbs on grant/term/institution detail pages,
+  a Cmd/Ctrl+K command palette for fuzzy navigation, skeleton loading states
+  while data streams in, and Open Graph/Twitter card metadata on grant links.
 
 The header navigation follows the connected wallet: **My grants** appears for a
 sponsor, **Institution** for a registered school and **Disputes** for the escrow

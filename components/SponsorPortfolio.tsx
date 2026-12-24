@@ -10,6 +10,7 @@ import { useTokenMetadataMap } from "./useTokenMetadata";
 import { useDebouncedValue } from "@/lib/useDebouncedValue";
 import { grantMatches } from "@/lib/search";
 import { fallbackTokenMetadata, formatTokenTotals } from "@/lib/token";
+import { GrantListSkeleton } from "./Skeleton";
 import { t } from "@/lib/i18n";
 import { shortAddress, TERM_STATUS_LABEL } from "@/lib/format";
 
@@ -34,7 +35,14 @@ export function SponsorPortfolio() {
   }
 
   if (error) return <p className="text-sm text-red-400">{error}</p>;
-  if (rows === null) return <p className="text-sm text-neutral-400">{t("common.loading")}</p>;
+  if (rows === null) {
+    return (
+      <div role="status" aria-label="Loading your grants" aria-busy="true">
+        <span className="sr-only">Loading your grants…</span>
+        <GrantListSkeleton count={3} />
+      </div>
+    );
+  }
 
   if (rows.length === 0) {
     return (

@@ -4,6 +4,8 @@ import "./globals.css";
 import { WalletProvider } from "@/components/WalletProvider";
 import { SiteNav } from "@/components/SiteNav";
 import { BackendStatus } from "@/components/BackendStatus";
+import { CommandPalette } from "@/components/CommandPalette";
+import { buildRootMetadata } from "@/lib/metadata";
 import { AnalyticsProvider } from "@/components/AnalyticsProvider";
 import { FeatureFlagProvider } from "@/components/FeatureFlagProvider";
 import { TestnetBanner } from "@/components/TestnetBanner";
@@ -33,11 +35,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  metadataBase: siteUrl(process.env.NEXT_PUBLIC_SITE_URL),
-  title: t("app.title"),
-  description: t("app.description"),
-  openGraph: { type: "website", siteName: t("app.name") },
-  twitter: { card: "summary_large_image" },
+  ...buildRootMetadata(),
   manifest: "/manifest.webmanifest",
   appleWebApp: {
     capable: true,
@@ -72,6 +70,7 @@ export default function RootLayout({
             <BackendStatus />
             <header className="border-b border-neutral-800">
               <SiteNav />
+              <CommandPalette />
             </header>
             <main className="mx-auto max-w-5xl px-6 py-8">{children}</main>
             <footer className="border-t border-neutral-800 py-6 text-center text-xs text-neutral-500">

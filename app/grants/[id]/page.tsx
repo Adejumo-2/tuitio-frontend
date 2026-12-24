@@ -1,7 +1,11 @@
 import { notFound } from "next/navigation";
+import Link from "next/link";
+import type { Metadata } from "next";
 import { api, ApiError } from "@/lib/api";
 import { formatTimestamp, GRANT_STATUS_LABEL, TERM_STATUS_LABEL, shortAddress } from "@/lib/format";
+import { buildGrantMetadata } from "@/lib/metadata";
 import { fallbackTokenMetadata, getTokenMetadata } from "@/lib/token";
+import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { TermsTimeline } from "@/components/TermsTimeline";
 import { GrantActions } from "@/components/GrantActions";
 import { t } from "@/lib/i18n";
@@ -12,11 +16,28 @@ import { TokenAmount, TokenLogo } from "@/components/TokenAmount";
 
 export const dynamic = "force-dynamic";
 
-export default async function GrantDetail({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
+type Props = { params: Promise<{ id: string }> };
+
+async function loadGrant(grantId: number) {
+  return api.grant(grantId).catch((err: unknown) => {
+    if (err instanceof ApiError && err.status === 404) return null;
+    throw err;
+  });
+}
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { id } = await params;
+  const grantId = Number(id);
+  if (!Number.isInteger(grantId) || grantId < 0) {
+    return { title: "Grant not found — Tuitio" };
+  }
+  const grant = await loadGrant(grantId).catch(() => null);
+  if (!grant) return { title: "Grant not found — Tuitio" };
+  const institution = await api.institution(grant.institution).catch(() => null);
+  return buildGrantMetadata(grant, institution);
+}
+
+export default async function GrantDetail({ params }: Props) {
   const { id } = await params;
   const grantId = Number(id);
   if (!Number.isInteger(grantId) || grantId < 0) notFound();
@@ -26,10 +47,7 @@ export default async function GrantDetail({
   // a timeout — is transient, so rethrow it to the error boundary; the URL is
   // valid and a refresh recovers it once the backend is warm, rather than
   // burning a live grant into a permanent 404.
-  const grant = await api.grant(grantId).catch((err: unknown) => {
-    if (err instanceof ApiError && err.status === 404) return null;
-    throw err;
-  });
+  const grant = await loadGrant(grantId);
   if (!grant) notFound();
   const [terms, institution, token, grantActivity] = await Promise.all([
     api.terms(grantId).catch(() => []),
@@ -51,6 +69,14 @@ export default async function GrantDetail({
 
   return (
     <div className="space-y-8">
+      <Breadcrumbs
+        items={[
+          { label: "Dashboard", href: "/" },
+          { label: "Grants", href: "/#grants" },
+          { label: `Grant #${grant.grant_id}` },
+        ]}
+      />
+
       <OfflineRecorder grant={grant} terms={terms} institution={institution} />
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-semibold tracking-tight">{t("common.grantNumber", { grant: grant.grant_id })}</h1>
@@ -102,7 +128,13 @@ export default async function GrantDetail({
         <div className="flex items-center justify-between">
           <span className="text-neutral-400">{t("common.institution")}</span>
           <span className="inline-flex items-center gap-1">
-            {institution ? `${institution.name} (${institution.country})` : shortAddress(grant.institution, 8)}
+            {institution ? (
+              <Link href={`/institutions/${institution.address}`} className="hover:underline">
+                {institution.name} ({institution.country})
+              </Link>
+            ) : (
+              shortAddress(grant.institution, 8)
+            )}
             <CopyButton value={grant.institution} label="Copy institution address" />
           </span>
         </div>
