@@ -3,14 +3,16 @@
 // Sponsor flow: fund a grant for one term of tuition. The full commitment
 // (per-term amount x terms) transfers into escrow on submission.
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useWallet, freighterSigner } from "./WalletProvider";
 import { TxResult } from "./TxResult";
+import { TxStatusLive } from "./TxStatusLive";
 import { useTokenMetadata } from "./useTokenMetadata";
 import { escrowClient } from "@/lib/contracts";
 import { walletErrorMessage } from "@/lib/walletErrors";
 import { api, type Institution } from "@/lib/api";
 import { env } from "@/lib/env";
+import { createTxGate } from "@/lib/txGuard";
 import { tokenInputStep, toSmallestUnit } from "@/lib/token";
 import { validateGrantForm } from "@/lib/validation";
 import { TokenAmount } from "./TokenAmount";
@@ -33,6 +35,7 @@ export function CreateGrantForm() {
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [txHash, setTxHash] = useState<string | null>(null);
+  const gate = useRef(createTxGate());
 
   useEffect(() => {
     api
@@ -66,6 +69,7 @@ export function CreateGrantForm() {
       );
       return;
     }
+    if (!gate.current.tryAcquire()) return;
     setPending(true);
     setError(null);
     setSuccess(null);
@@ -98,6 +102,7 @@ export function CreateGrantForm() {
         walletErrorMessage(e, "Transaction failed. Do you have enough of the tuition token?"),
       );
     } finally {
+      gate.current.release();
       setPending(false);
     }
   }
@@ -215,6 +220,7 @@ export function CreateGrantForm() {
       <button
         type="submit"
         disabled={pending || connecting || institutions.length === 0 || !online}
+        aria-busy={pending}
         className="rounded-md bg-emerald-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-emerald-500 disabled:opacity-50"
       >
         {pending ? "Confirm in Freighter…" : "Fund grant"}
@@ -233,8 +239,19 @@ export function CreateGrantForm() {
           }}
         />
       )}
-      {success && <p className="text-sm text-emerald-400">{success}</p>}
-      {error && <p className="text-sm text-red-400">{error}</p>}
+      {success && <p role="status" className="text-sm text-emerald-400">{success}</p>}
+      {error && <p role="alert" className="text-sm text-red-400">{error}</p>}
+      {/* The error <p> above has role="alert", which screen readers announce
+          assertively on its own, so the live region only needs to carry the
+          in-progress and success transitions — echoing the error here as well
+          would double-announce it (and double-render it in the DOM). */}
+      <TxStatusLive
+        message={
+          pending
+            ? "Transaction in progress. Confirm in Freighter."
+            : success || null
+        }
+      />
     </form>
   );
 }

@@ -85,7 +85,12 @@ export function TxResult({
 
   return (
     <div className="space-y-1 text-xs">
-      <p className={`flex items-center gap-2 ${tone}`}>
+      <p
+        role="status"
+        aria-live="polite"
+        aria-atomic="true"
+        className={`flex items-center gap-2 ${tone}`}
+      >
         {phase === "pending" && <Spinner />}
         {phaseMessage(phase)}
       </p>
