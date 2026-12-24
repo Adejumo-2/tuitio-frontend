@@ -218,7 +218,7 @@ function Composer({
           <button
             type="submit"
             disabled={sending || !body.trim()}
-            className="rounded-md bg-sky-600 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-sky-500 disabled:opacity-40"
+            className="rounded-md bg-sky-700 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-sky-800 disabled:opacity-40"
           >
             {sending ? "Sending…" : "Sign and send"}
           </button>

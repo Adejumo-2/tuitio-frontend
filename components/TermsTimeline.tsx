@@ -1,6 +1,11 @@
+"use client";
+
+import Link from "next/link";
 import type { Term } from "@/lib/api";
 import { TERM_STATUS_LABEL, TERM_STATUS_STYLE, formatTimestamp } from "@/lib/format";
 import { MilestoneMarker } from "./MilestoneMarker";
+import { DisputeWindow } from "./DisputeWindow";
+import { t } from "@/lib/i18n";
 
 // The line leaving a term is filled once that term is settled either way.
 const CONNECTOR_STYLE: Record<string, string> = {
@@ -21,7 +26,7 @@ export function TermsTimeline({
   if (terms.length === 0) {
     return <p className="text-sm text-neutral-400">No terms to show yet.</p>;
   }
-  const released = terms.filter((t) => t.status === "released").length;
+  const released = terms.filter((term) => term.status === "released").length;
 
   return (
     <div className="space-y-3">
@@ -51,7 +56,12 @@ export function TermsTimeline({
               <MilestoneMarker status={term.status} />
               <div className="space-y-1.5 sm:pr-4">
                 <div className="flex flex-wrap items-center gap-2 text-sm font-medium">
-                  Term {term.term_index}
+                  <Link
+                    href={`/grants/${term.grant_id}/terms/${term.term_index}`}
+                    className="underline-offset-2 hover:underline"
+                  >
+                    {t("timeline.term", { term: term.term_index })}
+                  </Link>
                   {isCurrent && (
                     <span className="text-xs font-normal text-neutral-400">Current</span>
                   )}
@@ -62,10 +72,10 @@ export function TermsTimeline({
                   {TERM_STATUS_LABEL[term.status] ?? term.status}
                 </span>
                 <div className="text-xs text-neutral-400">
-                  {term.attested_at > 0 && <div>Attested {formatTimestamp(term.attested_at)}</div>}
-                  {term.release_after > 0 && (
-                    <div>Window closes {formatTimestamp(term.release_after)}</div>
+                  {term.attested_at > 0 && (
+                    <div>{t("timeline.attested", { time: formatTimestamp(term.attested_at) })}</div>
                   )}
+                  {term.release_after > 0 && <DisputeWindow releaseAfter={term.release_after} />}
                 </div>
               </div>
             </li>
